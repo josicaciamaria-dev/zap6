@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ConectaGente - App Completo</title>
+    <title>ConectaGente - Notificações Externas</title>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
         body { background-color: #f0f2f5; height: 100vh; display: flex; justify-content: center; align-items: center; }
@@ -23,7 +23,20 @@
         
         /* Barra Lateral */
         .sidebar { width: 35%; background: #2c3e50; color: white; display: flex; flex-direction: column; transition: all 0.3s ease; }
-        .sidebar-header { padding: 15px; background: #1a252f; text-align: center; font-weight: bold; font-size: 1.1rem; }
+        .sidebar-header { padding: 15px; background: #1a252f; display: flex; justify-content: space-between; align-items: center; font-weight: bold; font-size: 1.1rem; }
+        
+        /* Ícone de Notificação */
+        .notification-bell-box { position: relative; cursor: pointer; font-size: 1.4rem; padding: 5px; }
+        .bell-badge { position: absolute; top: -2px; right: -2px; background: #e74c3c; color: white; font-size: 0.7rem; font-weight: bold; padding: 2px 6px; border-radius: 10px; display: none; }
+        .bell-badge.active { display: block; }
+
+        /* Painel Flutuante de Notificações */
+        .notifications-panel { display: none; position: absolute; top: 60px; left: 10px; width: 280px; max-height: 300px; background: white; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.3); z-index: 20; overflow-y: auto; color: #333; }
+        .notifications-panel.active { display: block; }
+        .noti-header { padding: 10px; background: #f8f9fa; font-size: 0.85rem; font-weight: bold; border-bottom: 1px solid #ddd; display: flex; justify-content: space-between; }
+        .noti-item { padding: 12px; border-bottom: 1px solid #eee; font-size: 0.85rem; display: flex; flex-direction: column; gap: 4px; }
+        .noti-item .noti-time { font-size: 0.7rem; color: #888; align-self: flex-end; }
+
         .add-friend-box { padding: 10px; background: #34495e; display: flex; gap: 5px; }
         .add-friend-box input { flex: 1; padding: 8px; border-radius: 4px; border: none; }
         .add-friend-box button { background: #27ae60; border: none; color: white; padding: 0 10px; border-radius: 4px; cursor: pointer; font-weight: bold; }
@@ -44,27 +57,23 @@
         .input-area input { flex: 1; padding: 12px; border: 1px solid #ccc; border-radius: 20px; outline: none; }
         .input-area button { background: #27ae60; color: white; border: none; padding: 0 20px; border-radius: 20px; cursor: pointer; font-weight: bold; }
         
-        /* Botões de Controle */
+        /* Botões */
         .btn-call { background: #3498db; color: white; border: none; padding: 8px 14px; border-radius: 15px; cursor: pointer; font-weight: bold; }
-        .btn-logout { background: #c0392b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; margin-top: 5px; }
+        .btn-logout { background: #c0392b; color: white; border: none; padding: 5px 10px; border-radius: 4px; cursor: pointer; font-size: 0.8rem; }
         .btn-back { display: none; background: #7f8c8d; color: white; border: none; padding: 8px; border-radius: 4px; cursor: pointer; margin-right: 10px; }
 
-        /* Interface de Vídeo Ocultável */
+        /* Interface de Vídeo */
         .video-overlay { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.9); z-index: 10; flex-direction: column; justify-content: center; align-items: center; }
         .video-overlay.active { display: flex; }
         .video-box { width: 100%; max-width: 700px; display: flex; gap: 10px; padding: 20px; justify-content: center; }
         video { width: 45%; background: #222; border-radius: 8px; transform: scaleX(-1); max-height: 250px; }
         .end-call-btn { background: #e74c3c; color: white; border: none; padding: 12px 30px; border-radius: 25px; cursor: pointer; font-weight: bold; margin-top: 20px; }
 
-        /* --- ADAPTAÇÃO COMPLETA PARA CELULAR (RESPONSIVO) --- */
         @media (max-width: 768px) {
-            body { height: 100%; }
             .app-container { height: 100vh; max-height: 100vh; border-radius: 0; }
             .sidebar { width: 100%; position: absolute; height: 100%; z-index: 2; }
             .chat-area { width: 100%; position: absolute; height: 100%; z-index: 1; }
             .btn-back { display: block; }
-            
-            /* Estado quando uma conversa está aberta no celular */
             .app-container.chat-open .sidebar { transform: translateX(-100%); }
             .app-container.chat-open .chat-area { z-index: 3; }
         }
@@ -85,18 +94,28 @@
     </div>
 
     <div class="app-container hidden" id="app-screen">
-        
         <div class="sidebar">
             <div class="sidebar-header">
-                <div id="display-my-name">Meu Perfil</div>
+                <div class="notification-bell-box" id="bell-button">
+                    🔔 <span class="bell-badge" id="bell-counter">0</span>
+                </div>
+                <div id="display-my-name">@perfil</div>
                 <button class="btn-logout" id="logout-btn">Sair</button>
             </div>
+
+            <div class="notifications-panel" id="notifications-panel">
+                <div class="noti-header">
+                    <span>Notificações</span>
+                    <span style="color:#e74c3c; cursor:pointer;" id="clear-notifications-btn">Limpar</span>
+                </div>
+                <div id="notifications-list"></div>
+            </div>
+
             <div class="add-friend-box">
                 <input type="text" id="friend-name-input" placeholder="Nome do amigo...">
                 <button id="add-friend-btn">+</button>
             </div>
-            <ul class="user-list" id="friends-list-ui">
-                </ul>
+            <ul class="user-list" id="friends-list-ui"></ul>
         </div>
 
         <div class="chat-area">
@@ -132,30 +151,43 @@
         // CONFIGURAÇÃO DO SEU FIREBASE
         // ==========================================
         const firebaseConfig = {
-  apiKey: "AIzaSyCHw9gH8El6UKSEgG8zorVraL5zWeTLSQM",
-  authDomain: "mmmmm-6cd19.firebaseapp.com",
-  databaseURL: "https://mmmmm-6cd19-default-rtdb.firebaseio.com",
-  projectId: "mmmmm-6cd19",
-  storageBucket: "mmmmm-6cd19.firebasestorage.app",
-  messagingSenderId: "371990311720",
-  appId: "1:371990311720:web:63e3747f3239834c58561d",
-  measurementId: "G-C492EPGKBE"
-};
+            apiKey: "AIzaSyCHw9gH8El6UKSEgG8zorVraL5zWeTLSQM",
+            authDomain: "mmmmm-6cd19.firebaseapp.com",
+            databaseURL: "https://mmmmm-6cd19-default-rtdb.firebaseio.com",
+            projectId: "mmmmm-6cd19",
+            storageBucket: "mmmmm-6cd19.firebasestorage.app",
+            messagingSenderId: "371990311720",
+            appId: "1:371990311720:web:63e3747f3239834c58561d",
+            measurementId: "G-C492EPGKBE"
+        };
 
         firebase.initializeApp(firebaseConfig);
         const auth = firebase.auth();
         const database = firebase.database();
 
-        // Variáveis de Controle de Estado
+        auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
+
         let isLoginMode = true;
         let currentUserData = null;
         let activeChatFriendNode = null;
         let localStream = null;
         let peerConnection = null;
         let currentRoomId = null;
+        let swRegistration = null; // Guardará o registro do service worker
 
-        // Configuração Padrão do WebRTC STUN Server (Gratuito do Google) para conexões fora da rede local
         const rtcConfig = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+        // REGISTRO DO SERVICE WORKER (Para notificações na Tela Inicial)
+        if ('serviceWorker' in navigator && 'PushManager' in window) {
+            navigator.serviceWorker.register('sw.js')
+            .then(swReg => {
+                console.log('Service Worker Registrado com sucesso!');
+                swRegistration = swReg;
+            })
+            .catch(error => {
+                console.error('Erro ao registrar Service Worker:', error);
+            });
+        }
 
         // Elementos DOM
         const authScreen = document.getElementById('auth-screen');
@@ -164,7 +196,6 @@
         const authUsername = document.getElementById('auth-username');
         const authPassword = document.getElementById('auth-password');
         const authMainBtn = document.getElementById('auth-main-btn');
-        const authToggleBtn = document.getElementById('auth-toggle-btn');
         const authToggleText = document.getElementById('auth-toggle-text');
         
         const friendsListUi = document.getElementById('friends-list-ui');
@@ -174,94 +205,178 @@
         const chatMessages = document.getElementById('chat-messages');
         const startCallBtn = document.getElementById('start-call-btn');
         const videoOverlay = document.getElementById('video-overlay');
+        
+        const bellButton = document.getElementById('bell-button');
+        const bellCounter = document.getElementById('bell-counter');
+        const notificationsPanel = document.getElementById('notifications-panel');
+        const notificationsList = document.getElementById('notifications-list');
+        const clearNotificationsBtn = document.getElementById('clear-notifications-btn');
+
+        bellButton.addEventListener('click', (e) => {
+            e.stopPropagation();
+            notificationsPanel.classList.toggle('active');
+        });
+        document.addEventListener('click', () => notificationsPanel.classList.remove('active'));
+        notificationsPanel.addEventListener('click', (e) => e.stopPropagation());
 
         // ==========================================
-        // SISTEMA DE AUTENTICAÇÃO (LOGIN / CADASTRO)
+        // SISTEMA DE NOTIFICAÇÕES EXTERNAS
         // ==========================================
-        authToggleBtn.addEventListener('click', () => {
+        function sendNotification(targetUid, messageText) {
+            const now = new Date();
+            const timeString = now.getHours().toString().padStart(2, '0') + ':' + now.getMinutes().toString().padStart(2, '0');
+            
+            database.ref(`users/${targetUid}/notifications`).push({
+                text: messageText,
+                time: timeString,
+                timestamp: Date.now()
+            });
+        }
+
+        function listenToNotifications() {
+            if (!currentUserData) return;
+            const notiRef = database.ref(`users/${currentUserData.uid}/notifications`);
+            
+            notiRef.off();
+
+            notiRef.limitToLast(1).on('child_added', snapshot => {
+                const noti = snapshot.val();
+                if (noti && noti.timestamp > Date.now() - 4000) {
+                    const textoLimpo = noti.text.replace(/<[^>]*>/g, '');
+
+                    // 🌟 Se o Service Worker estiver ativo, dispara na barra do Sistema Operacional / Tela Inicial
+                    if (swRegistration && Notification.permission === "granted") {
+                        swRegistration.showNotification("ConectaGente", {
+                            body: textoLimpo,
+                            icon: 'https://cdn-icons-png.flaticon.com/512/3602/3602145.png',
+                            badge: 'https://cdn-icons-png.flaticon.com/512/3602/3602145.png'
+                        });
+                    } else if (Notification.permission === "granted") {
+                        // Fallback caso o SW falhe temporariamente
+                        new Notification("ConectaGente", { body: textoLimpo });
+                    }
+                }
+            });
+
+            notiRef.on('value', snapshot => {
+                notificationsList.innerHTML = "";
+                let count = 0;
+
+                if (snapshot.exists()) {
+                    snapshot.forEach(child => {
+                        const noti = child.val();
+                        count++;
+                        const div = document.createElement('div');
+                        div.className = 'noti-item';
+                        div.innerHTML = `<span>${noti.text}</span><span class="noti-time">${noti.time}</span>`;
+                        notificationsList.insertBefore(div, notificationsList.firstChild);
+                    });
+                } else {
+                    notificationsList.innerHTML = `<div style="padding:15px; text-align:center; color:#888; font-size:0.8rem;">Nenhuma notificação nova</div>`;
+                }
+
+                if (count > 0) {
+                    bellCounter.textContent = count;
+                    bellCounter.classList.add('active');
+                } else {
+                    bellCounter.classList.remove('active');
+                }
+            });
+        }
+
+        clearNotificationsBtn.addEventListener('click', () => {
+            if(currentUserData) database.ref(`users/${currentUserData.uid}/notifications`).remove();
+        });
+
+        // ==========================================
+        // AUTENTICAÇÃO
+        // ==========================================
+        function toggleAuthMode() {
             isLoginMode = !isLoginMode;
             authTitle.textContent = isLoginMode ? "Entrar no ConectaGente" : "Criar Nova Conta";
             authMainBtn.textContent = isLoginMode ? "Entrar" : "Cadastrar";
             authToggleText.innerHTML = isLoginMode ? `Não tem uma conta? <span id="auth-toggle-btn">Cadastre-se</span>` : `Já tem uma conta? <span id="auth-toggle-btn">Entre aqui</span>`;
-            document.getElementById('auth-toggle-btn').addEventListener('click', arguments.callee);
-        });
+            document.getElementById('auth-toggle-btn').addEventListener('click', toggleAuthMode);
+        }
+        document.getElementById('auth-toggle-btn').addEventListener('click', toggleAuthMode);
 
         authMainBtn.addEventListener('click', async () => {
             const username = authUsername.value.trim().toLowerCase();
             const password = authPassword.value;
-            
             if(!username || !password) return alert("Preencha todos os campos!");
-            
-            // Cria um padrão de e-mail invisível a partir do nome escolhido pelo usuário
             const computedEmail = `${username}@conectagente.com`;
 
             if (isLoginMode) {
-                // LOGIN
-                auth.signInWithEmailAndPassword(computedEmail, password)
-                    .catch(err => alert("Erro ao entrar: Verifique o nome de usuário e a senha."));
+                auth.signInWithEmailAndPassword(computedEmail, password).catch(err => alert("Dados incorretos!"));
             } else {
-                // CADASTRO
                 try {
-                    // Verifica se o usuário já existe na tabela de nomes global do Realtime Database
                     const snapshot = await database.ref(`usernames/${username}`).once('value');
-                    if(snapshot.exists()) return alert("Esse nome de usuário já está em uso!");
+                    if(snapshot.exists()) return alert("Esse nome já existe!");
 
                     const userCredential = await auth.createUserWithEmailAndPassword(computedEmail, password);
                     const uid = userCredential.user.uid;
 
-                    // Registra o nome globalmente e na ficha do usuário
                     await database.ref(`usernames/${username}`).set(uid);
                     await database.ref(`users/${uid}`).set({ username: username, uid: uid });
-                    alert("Conta criada com sucesso!");
+                    alert("Conta criada!");
                     location.reload();
-                } catch (err) {
-                    alert("Erro ao cadastrar: " + err.message);
-                }
+                } catch (err) { alert(err.message); }
             }
         });
 
-        // Monitora se o usuário está logado ou deslogado
         auth.onAuthStateChanged(user => {
             if (user) {
-                authScreen.classList.add('hidden');
-                appScreen.classList.remove('hidden');
                 database.ref(`users/${user.uid}`).once('value', snapshot => {
                     currentUserData = snapshot.val();
                     document.getElementById('display-my-name').textContent = `@${currentUserData.username}`;
+                    authScreen.classList.add('hidden');
+                    appScreen.classList.remove('hidden');
+                    
                     loadFriendsList();
                     listenToIncomingCalls();
+                    listenToNotifications(); 
+                    
+                    // Solicita permissões explicitamente ao entrar
+                    if (Notification.permission !== "granted") {
+                        Notification.requestPermission();
+                    }
                 });
             } else {
                 authScreen.classList.remove('hidden');
                 appScreen.classList.add('hidden');
+                currentUserData = null;
             }
         });
 
-        document.getElementById('logout-btn').addEventListener('click', () => auth.signOut());
+        document.getElementById('logout-btn').addEventListener('click', () => {
+            if(currentUserData) {
+                database.ref(`users/${currentUserData.uid}/incomingCall`).off();
+                database.ref(`users/${currentUserData.uid}/notifications`).off();
+                database.ref(`users/${currentUserData.uid}/friends`).off();
+            }
+            auth.signOut().then(() => location.reload());
+        });
 
         // ==========================================
-        // GERENCIADOR DE ADICIONAR PESSOAS
+        // CONTATOS E MENSAGENS
         // ==========================================
         document.getElementById('add-friend-btn').addEventListener('click', async () => {
             const targetFriend = document.getElementById('friend-name-input').value.trim().toLowerCase();
             if(!targetFriend || targetFriend === currentUserData.username) return alert("Nome inválido!");
 
             const snapshot = await database.ref(`usernames/${targetFriend}`).once('value');
-            if(!snapshot.exists()) return alert("Usuário não encontrado no sistema!");
+            if(!snapshot.exists()) return alert("Usuário não encontrado!");
 
             const friendUid = snapshot.val();
-            
-            // Adiciona na lista de contatos privada do usuário logado
-            await database.ref(`users/${currentUserData.uid}/friends/${targetFriend}`).set({
-                username: targetFriend,
-                uid: friendUid
-            });
+            await database.ref(`users/${currentUserData.uid}/friends/${targetFriend}`).set({ username: targetFriend, uid: friendUid });
 
+            sendNotification(friendUid, `👤 <b>@${currentUserData.username}</b> adicionou você aos contatos.`);
             document.getElementById('friend-name-input').value = "";
-            alert(`${targetFriend} adicionado com sucesso!`);
+            alert(`${targetFriend} adicionado!`);
         });
 
         function loadFriendsList() {
+            if(!currentUserData) return;
             database.ref(`users/${currentUserData.uid}/friends`).on('value', snapshot => {
                 friendsListUi.innerHTML = "";
                 snapshot.forEach(child => {
@@ -275,27 +390,21 @@
             });
         }
 
-        // ==========================================
-        // CHAT EM TEMPO REAL
-        // ==========================================
         function openChatWith(friend) {
             activeChatFriendNode = friend;
             chatWithTitle.textContent = `Conversando com @${friend.username}`;
             messageInput.removeAttribute('disabled');
             sendMessageBtn.removeAttribute('disabled');
             startCallBtn.classList.remove('hidden');
-
-            // Ativa visualização de conversa no Mobile
             document.getElementById('app-screen').classList.add('chat-open');
 
-            // Define uma chave de chat única entre estes dois IDs específicos
             const chatRoomId = currentUserData.uid < friend.uid ? `${currentUserData.uid}_${friend.uid}` : `${friend.uid}_${currentUserData.uid}`;
             
-            // Carrega histórico e escuta novas mensagens
-            database.ref(`chats/${chatRoomId}`).off();
+            const chatRef = database.ref(`chats/${chatRoomId}`);
+            chatRef.off(); 
             chatMessages.innerHTML = "";
             
-            database.ref(`chats/${chatRoomId}`).limitToLast(40).on('child_added', snapshot => {
+            chatRef.limitToLast(40).on('child_added', snapshot => {
                 const msg = snapshot.val();
                 const div = document.createElement('div');
                 div.className = msg.senderId === currentUserData.uid ? 'message sent' : 'message received';
@@ -307,287 +416,136 @@
 
         function sendDirectMessage() {
             const txt = messageInput.value.trim();
-            if(!txt || !activeChatFriendNode) return;
+            if(!txt || !activeChatFriendNode || !currentUserData) return;
 
             const chatRoomId = currentUserData.uid < activeChatFriendNode.uid ? `${currentUserData.uid}_${activeChatFriendNode.uid}` : `${activeChatFriendNode.uid}_${currentUserData.uid}`;
-            
             database.ref(`chats/${chatRoomId}`).push({
                 senderId: currentUserData.uid,
                 text: txt,
                 timestamp: Date.now()
             });
+
+            sendNotification(activeChatFriendNode.uid, `📩 Nova mensagem de <b>@${currentUserData.username}</b>`);
             messageInput.value = "";
         }
 
         sendMessageBtn.addEventListener('click', sendDirectMessage);
         messageInput.addEventListener('keypress', e => { if(e.key === 'Enter') sendDirectMessage(); });
-
-        // Ações de navegação do celular
         document.getElementById('back-to-list').addEventListener('click', () => {
+            activeChatFriendNode = null;
             document.getElementById('app-screen').classList.remove('chat-open');
         });
 
         // ==========================================
-        // MOTOR DE LIGAÇÃO DE VÍDEO REAL (WebRTC VIA FIREBASE)
-        // ==========================================
-        // ==========================================
-        // MOTOR DE LIGAÇÃO DE VÍDEO REAL (WebRTC VIA FIREBASE)
+        // LIGAÇÕES DE VÍDEO
         // ==========================================
         async function startMedia() {
-            try {
-                localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
-                document.getElementById('local-video').srcObject = localStream;
-                videoOverlay.classList.add('active');
-            } catch (err) {
-                alert("Erro ao acessar câmera/microfone: " + err.message);
-                throw err;
-            }
+            localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+            document.getElementById('local-video').srcObject = localStream;
+            videoOverlay.classList.add('active');
         }
 
-        // Fluxo de quem liga (Caller)
         startCallBtn.addEventListener('click', async () => {
-            if (!activeChatFriendNode) return alert("Selecione um amigo para ligar!");
+            if (!activeChatFriendNode || !currentUserData) return;
             
             await startMedia();
-            currentRoomId = currentUserData.uid;
-
-            // Limpa resquícios de chamadas anteriores no banco
+            
+            currentRoomId = currentUserData.uid < activeChatFriendNode.uid ? 
+                `${currentUserData.uid}_${activeChatFriendNode.uid}` : `${activeChatFriendNode.uid}_${currentUserData.uid}`;
+            
             await database.ref(`calls/${currentRoomId}`).remove();
             
             peerConnection = new RTCPeerConnection(rtcConfig);
-            
-            // Adiciona áudio e vídeo à conexão
             localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
 
-            // Quando receber o vídeo do outro lado
-            peerConnection.ontrack = event => {
-                if (event.streams && event.streams[0]) {
-                    document.getElementById('remote-video').srcObject = event.streams[0];
-                }
-            };
+            peerConnection.ontrack = e => { if(e.streams[0]) document.getElementById('remote-video').srcObject = e.streams[0]; };
+            peerConnection.onicecandidate = e => { if(e.candidate) database.ref(`calls/${currentRoomId}/callerCandidates`).push(e.candidate.toJSON()); };
 
-            // Envia caminhos de rede (ICE Candidates) para o Firebase
-            peerConnection.onicecandidate = event => {
-                if (event.candidate) {
-                    database.ref(`calls/${currentRoomId}/callerCandidates`).push(event.candidate.toJSON());
-                }
-            };
-
-            // Cria o convite de ligação (Offer)
             const offer = await peerConnection.createOffer();
             await peerConnection.setLocalDescription(offer);
-
-            // Salva a oferta no Firebase
             await database.ref(`calls/${currentRoomId}/offer`).set({ type: offer.type, sdp: offer.sdp });
 
-            // Alerta o amigo sobre a chamada recebida
             await database.ref(`users/${activeChatFriendNode.uid}/incomingCall`).set({
-                roomId: currentRoomId,
-                callerName: currentUserData.username
+                roomId: currentRoomId, 
+                callerName: currentUserData.username, 
+                callerUid: currentUserData.uid
             });
 
-            // Escuta a resposta (Answer) do amigo
-            database.ref(`calls/${currentRoomId}/answer`).on('value', async snapshot => {
-                const answer = snapshot.val();
-                if (answer && peerConnection.signalingState !== "stable") {
-                    await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
+            database.ref(`calls/${currentRoomId}/answer`).on('value', async snap => {
+                if (snap.exists() && peerConnection && peerConnection.signalingState !== "stable") {
+                    await peerConnection.setRemoteDescription(new RTCSessionDescription(snap.val()));
                 }
             });
 
-            // Escuta os caminhos de rede do amigo
-            database.ref(`calls/${currentRoomId}/calleeCandidates`).on('child_added', snapshot => {
-                const candidate = new RTCIceCandidate(snapshot.val());
-                peerConnection.addIceCandidate(candidate);
+            database.ref(`calls/${currentRoomId}/calleeCandidates`).on('child_added', snap => {
+                if(peerConnection) peerConnection.addIceCandidate(new RTCIceCandidate(snap.val()));
+            });
+            
+            database.ref(`calls/${currentRoomId}`).on('value', snap => {
+                if (currentRoomId && !snap.exists()) closeCall();
             });
         });
 
-        // Fluxo de quem recebe (Callee)
         function listenToIncomingCalls() {
-            database.ref(`users/${currentUserData.uid}/incomingCall`).on('value', async snapshot => {
+            if(!currentUserData) return;
+            const callTriggerRef = database.ref(`users/${currentUserData.uid}/incomingCall`);
+            
+            callTriggerRef.off();
+            callTriggerRef.on('value', async snapshot => {
                 const callData = snapshot.val();
                 if (callData) {
-                    currentRoomId = callData.roomId;
+                    const targetRoomId = callData.roomId;
+                    const callerName = callData.callerName;
                     
-                    const accept = confirm(`@${callData.callerName} está te ligando! Aceitar chamada de vídeo?`);
-                    
-                    // Remove o aviso de chamada recebida imediatamente
-                    database.ref(`users/${currentUserData.uid}/incomingCall`).remove();
+                    callTriggerRef.remove();
+
+                    const accept = confirm(`@${callerName} está te ligando! Aceitar?`);
 
                     if (accept) {
+                        currentRoomId = targetRoomId;
                         await startMedia();
                         
                         peerConnection = new RTCPeerConnection(rtcConfig);
                         localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
 
-                        peerConnection.ontrack = event => {
-                            if (event.streams && event.streams[0]) {
-                                document.getElementById('remote-video').srcObject = event.streams[0];
-                            }
-                        };
+                        peerConnection.ontrack = e => { if(e.streams[0]) document.getElementById('remote-video').srcObject = e.streams[0]; };
+                        peerConnection.onicecandidate = e => { if(e.candidate) database.ref(`calls/${currentRoomId}/calleeCandidates`).push(e.candidate.toJSON()); };
 
-                        peerConnection.onicecandidate = event => {
-                            if (event.candidate) {
-                                database.ref(`calls/${currentRoomId}/calleeCandidates`).push(event.candidate.toJSON());
-                            }
-                        };
-
-                        // Pega a oferta de quem ligou
                         const offerSnap = await database.ref(`calls/${currentRoomId}/offer`).once('value');
                         if (offerSnap.exists()) {
                             await peerConnection.setRemoteDescription(new RTCSessionDescription(offerSnap.val()));
-                            
-                            // Cria a resposta (Answer)
                             const answer = await peerConnection.createAnswer();
                             await peerConnection.setLocalDescription(answer);
-                            
-                            // Envia a resposta ao Firebase
                             await database.ref(`calls/${currentRoomId}/answer`).set({ type: answer.type, sdp: answer.sdp });
-
-                            // Escuta os caminhos de rede do transmissor original
-                            database.ref(`calls/${currentRoomId}/callerCandidates`).on('child_added', snapshot => {
-                                const candidate = new RTCIceCandidate(snapshot.val());
-                                peerConnection.addIceCandidate(candidate);
-                            });
                         }
-                    } else {
-                        // Se recusar, destrói o nó da chamada
-                        database.ref(`calls/${currentRoomId}`).remove();
-                    }
-                }
-            });
 
-            // Monitora se a outra pessoa encerrou a chamada
-            database.ref(`calls/${currentUserData.uid}`).on('value', snap => {
-                if (currentRoomId && !snap.exists()) {
-                    closeCall();
-                }
-            });
-        }
-
-        function closeCall() {
-            videoOverlay.classList.remove('active');
-            if (localStream) {
-                localStream.getTracks().forEach(track => track.stop());
-            }
-            if (peerConnection) {
-                peerConnection.close();
-                peerConnection = null;
-            }
-            if (currentRoomId) {
-                database.ref(`calls/${currentRoomId}`).remove();
-            }
-            currentRoomId = null;
-            document.getElementById('remote-video').srcObject = null;
-            document.getElementById('local-video').srcObject = null;
-        }
-
-        document.getElementById('end-call-btn').addEventListener('click', closeCall);
-
-        // Fluxo do Ligador (Caller)
-        startCallBtn.addEventListener('click', async () => {
-            await startMedia();
-            currentRoomId = currentUserData.uid; // Usa o próprio UID como canal de sinal da ligação
-            
-            peerConnection = new RTCPeerConnection(rtcConfig);
-            localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-
-            peerConnection.ontrack = event => {
-                document.getElementById('remote-video').srcObject = event.streams[0];
-            };
-
-            peerConnection.onicecandidate = event => {
-                if (event.candidate) {
-                    database.ref(`calls/${currentRoomId}/callerCandidates`).push(event.candidate.toJSON());
-                }
-            };
-
-            const offer = await peerConnection.createOffer();
-            await peerConnection.setLocalDescription(offer);
-
-            // Grava a requisição de ligação no nó do amigo
-            await database.ref(`users/${activeChatFriendNode.uid}/incomingCall`).set({
-                roomId: currentRoomId,
-                callerName: currentUserData.username
-            });
-
-            // Sobe a oferta SDP para a nuvem do Firebase
-            await database.ref(`calls/${currentRoomId}/offer`).set({ type: offer.type, sdp: offer.sdp });
-
-            // Aguarda a resposta (Answer) do receptor
-            database.ref(`calls/${currentRoomId}/answer`).on('value', async snapshot => {
-                const answer = snapshot.val();
-                if (answer && peerConnection.signalingState !== "stable") {
-                    await peerConnection.setRemoteDescription(new RTCSessionDescription(answer));
-                }
-            });
-
-            // Escuta candidatos ICE vindos do receptor
-            database.ref(`calls/${currentRoomId}/calleeCandidates`).on('child_added', snapshot => {
-                const candidate = new RTCIceCandidate(snapshot.val());
-                peerConnection.addIceCandidate(candidate);
-            });
-        });
-
-        // Fluxo de quem Recebe a Ligação (Callee)
-        function listenToIncomingCalls() {
-            database.ref(`users/${currentUserData.uid}/incomingCall`).on('value', async snapshot => {
-                const callData = snapshot.val();
-                if (callData) {
-                    const accept = confirm(`@${callData.callerName} está te ligando! Aceitar?`);
-                    currentRoomId = callData.roomId;
-
-                    // Limpa a chamada recebida da fila imediatamente
-                    database.ref(`users/${currentUserData.uid}/incomingCall`).remove();
-
-                    if (accept) {
-                        await startMedia();
-                        peerConnection = new RTCPeerConnection(rtcConfig);
-                        localStream.getTracks().forEach(track => peerConnection.addTrack(track, localStream));
-
-                        peerConnection.ontrack = event => {
-                            document.getElementById('remote-video').srcObject = event.streams[0];
-                        };
-
-                        peerConnection.onicecandidate = event => {
-                            if (event.candidate) {
-                                database.ref(`calls/${currentRoomId}/calleeCandidates`).push(event.candidate.toJSON());
-                            }
-                        };
-
-                        // Puxa a oferta gerada pelo chamador
-                        const offerSnap = await database.ref(`calls/${currentRoomId}/offer`).once('value');
-                        await peerConnection.setRemoteDescription(new RTCSessionDescription(offerSnap.val()));
-
-                        // Cria a resposta
-                        const answer = await peerConnection.createAnswer();
-                        await peerConnection.setLocalDescription(answer);
-                        await database.ref(`calls/${currentRoomId}/answer`).set({ type: answer.type, sdp: answer.sdp });
-
-                        // Escuta candidatos ICE vindos do chamador
-                        database.ref(`calls/${currentRoomId}/callerCandidates`).on('child_added', snapshot => {
-                            const candidate = new RTCIceCandidate(snapshot.val());
-                            peerConnection.addIceCandidate(candidate);
+                        database.ref(`calls/${currentRoomId}/callerCandidates`).on('child_added', snap => {
+                            if(peerConnection) peerConnection.addIceCandidate(new RTCIceCandidate(snap.val()));
                         });
+                        
+                        database.ref(`calls/${currentRoomId}`).on('value', snap => {
+                            if (currentRoomId && !snap.exists()) closeCall();
+                        });
+                        
                     } else {
-                        // Recusa e limpa o nó da chamada
-                        database.ref(`calls/${currentRoomId}`).remove();
+                        sendNotification(currentUserData.uid, `📞 Chamada de vídeo perdida de <b>@${callerName}</b>.`);
+                        database.ref(`calls/${targetRoomId}`).remove();
                     }
                 }
             });
-
-            // Escuta se o outro lado desligou repentinamente
-            database.ref(`calls/${currentUserData.uid}`).on('value', snap => {
-                if(snap.exists() && !snap.child('offer').exists()) closeCall();
-            });
         }
 
-        // Função para Encerrar a Ligação
         function closeCall() {
             videoOverlay.classList.remove('active');
             if (localStream) localStream.getTracks().forEach(track => track.stop());
-            if (peerConnection) peerConnection.close();
-            if (currentRoomId) database.ref(`calls/${currentRoomId}`).remove();
+            if (peerConnection) { peerConnection.close(); peerConnection = null; }
+            if (currentRoomId) {
+                database.ref(`calls/${currentRoomId}`).off();
+                database.ref(`calls/${currentRoomId}`).remove();
+            }
             currentRoomId = null;
+            document.getElementById('local-video').srcObject = null;
+            document.getElementById('remote-video').srcObject = null;
         }
 
         document.getElementById('end-call-btn').addEventListener('click', closeCall);
